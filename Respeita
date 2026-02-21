@@ -1,0 +1,125 @@
+-- CONFIG
+local KeyCorreta = "DIVINO999"
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+
+-- GUI DA KEY
+local gui = Instance.new("ScreenGui", player.PlayerGui)
+gui.Name = "KeyGUI"
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0,300,0,150)
+frame.Position = UDim2.new(0.5,-150,0.5,-75)
+frame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+
+local box = Instance.new("TextBox", frame)
+box.Size = UDim2.new(1,-20,0,50)
+box.Position = UDim2.new(0,10,0,20)
+box.PlaceholderText = "Digite a Key"
+box.Text = ""
+box.BackgroundColor3 = Color3.fromRGB(50,50,50)
+box.TextColor3 = Color3.fromRGB(255,255,255)
+
+local button = Instance.new("TextButton", frame)
+button.Size = UDim2.new(1,-20,0,40)
+button.Position = UDim2.new(0,10,0,90)
+button.Text = "Confirmar"
+button.BackgroundColor3 = Color3.fromRGB(80,80,80)
+button.TextColor3 = Color3.fromRGB(255,255,255)
+
+local liberado = false
+
+button.MouseButton1Click:Connect(function()
+	if box.Text == KeyCorreta then
+		liberado = true
+		gui:Destroy()
+		warn("Key correta! Admin ativado.")
+	else
+		box.Text = ""
+		box.PlaceholderText = "Key incorreta!"
+	end
+end)
+
+-- FUNÇÕES ADMIN
+local fly = false
+local bodyGyro, bodyVelocity
+
+local function getPlayer(name)
+	for _, v in pairs(Players:GetPlayers()) do
+		if string.lower(v.Name):sub(1, #name) == string.lower(name) then
+			return v
+		end
+	end
+end
+
+local function startFly()
+	local char = player.Character
+	local hrp = char:WaitForChild("HumanoidRootPart")
+
+	bodyGyro = Instance.new("BodyGyro", hrp)
+	bodyGyro.P = 9e4
+	bodyGyro.MaxTorque = Vector3.new(9e9,9e9,9e9)
+	bodyGyro.CFrame = hrp.CFrame
+
+	bodyVelocity = Instance.new("BodyVelocity", hrp)
+	bodyVelocity.Velocity = Vector3.zero
+	bodyVelocity.MaxForce = Vector3.new(9e9,9e9,9e9)
+
+	fly = true
+
+	UserInputService.InputBegan:Connect(function(input)
+		if not fly then return end
+		if input.KeyCode == Enum.KeyCode.W then
+			bodyVelocity.Velocity = workspace.CurrentCamera.CFrame.LookVector * 80
+		elseif input.KeyCode == Enum.KeyCode.S then
+			bodyVelocity.Velocity = -workspace.CurrentCamera.CFrame.LookVector * 80
+		end
+	end)
+
+	UserInputService.InputEnded:Connect(function()
+		if bodyVelocity then
+			bodyVelocity.Velocity = Vector3.zero
+		end
+	end)
+end
+
+local function stopFly()
+	fly = false
+	if bodyGyro then bodyGyro:Destroy() end
+	if bodyVelocity then bodyVelocity:Destroy() end
+end
+
+player.Chatted:Connect(function(msg)
+	if not liberado then return end
+
+	local args = string.split(msg, " ")
+	local cmd = string.lower(args[1])
+
+	if cmd == ";speed" then
+		player.Character.Humanoid.WalkSpeed = tonumber(args[2]) or 16
+
+	elseif cmd == ";jump" then
+		player.Character.Humanoid.JumpPower = tonumber(args[2]) or 50
+
+	elseif cmd == ";fly" then
+		startFly()
+
+	elseif cmd == ";unfly" then
+		stopFly()
+
+	elseif cmd == ";tp" then
+		local target = getPlayer(args[2])
+		if target and target.Character then
+			player.Character.HumanoidRootPart.CFrame =
+				target.Character.HumanoidRootPart.CFrame
+		end
+
+	elseif cmd == ";kill" then
+		local target = getPlayer(args[2])
+		if target and target.Character then
+			target.Character:BreakJoints()
+		end
+	end
+end)
